@@ -1,75 +1,67 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
-                             http://maven.apache.org/xsd/maven-4.0.0.xsd">
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <!-- Project Coordinates -->
     <groupId>com.cinema</groupId>
     <artifactId>cinema-java</artifactId>
     <version>1.0.0-SNAPSHOT</version>
     <packaging>war</packaging>
-
-    <name>cinema-java</name>
-    <description>Online Movie Ticket Reservation System</description>
+    <name>Cinema-Java Refactored</name>
 
     <properties>
-        <!-- Updated to Java 21 -->
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
-        <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-
-        <!-- Dependency Versions -->
-        <servlet.api.version>4.0.1</servlet.api.version>
-        <jsp.api.version>2.3.3</jsp.api.version>
-        <jstl.version>1.2</jstl.version>
-        <postgresql.version>42.7.2</postgresql.version>
-        <junit.jupiter.version>5.10.2</junit.jupiter.version>
-        <mockito.version>5.11.0</mockito.version>
+        <maven.compiler.release>21</maven.compiler.release>
+        <junit.version>5.11.3</junit.version>
+        <mockito.version>5.14.2</mockito.version>
+        <jackson.version>2.18.1</jackson.version>
+        <postgresql.version>42.7.4</postgresql.version>
     </properties>
 
     <dependencies>
-        <!-- 1. Java Servlet API (Provided by Tomcat at runtime) -->
+        <!-- 1. Servlet & JSP APIs (Provided by Tomcat/Container at runtime) -->
+        <!-- Swap to jakarta.servlet:jakarta.servlet-api:6.0.0 if imports use jakarta.servlet.* -->
         <dependency>
             <groupId>javax.servlet</groupId>
             <artifactId>javax.servlet-api</artifactId>
-            <version>${servlet.api.version}</version>
+            <version>4.0.1</version>
             <scope>provided</scope>
         </dependency>
-
-        <!-- 2. JavaServer Pages (JSP) API -->
         <dependency>
             <groupId>javax.servlet.jsp</groupId>
             <artifactId>javax.servlet.jsp-api</artifactId>
-            <version>${jsp.api.version}</version>
+            <version>2.3.3</version>
             <scope>provided</scope>
         </dependency>
-
-        <!-- 3. JSTL (Standard Tag Library for JSPs) -->
+        <!-- JSTL (Include if legacy JSPs use <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>) -->
         <dependency>
             <groupId>javax.servlet</groupId>
             <artifactId>jstl</artifactId>
-            <version>${jstl.version}</version>
+            <version>1.2</version>
         </dependency>
 
-        <!-- 4. PostgreSQL Database Driver -->
+        <!-- 2. PostgreSQL JDBC Driver (Replaces checked-in postgresql-*.jar) -->
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <version>${postgresql.version}</version>
         </dependency>
 
-        <!-- 5. JUnit 5 for Unit Testing -->
+        <!-- 3. JSON Serialization for FastApiCinemaAdapter -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>${jackson.version}</version>
+        </dependency>
+
+        <!-- 4. Unit Testing: JUnit 5 + Mockito (Track A & Track B isolated tests) -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
-            <version>${junit.jupiter.version}</version>
+            <version>${junit.version}</version>
             <scope>test</scope>
         </dependency>
-
-        <!-- 6. Mockito for Mocking Repositories in Service Unit Tests -->
         <dependency>
             <groupId>org.mockito</groupId>
             <artifactId>mockito-core</artifactId>
@@ -87,17 +79,24 @@
     <build>
         <finalName>cinema-java</finalName>
         <plugins>
-            <!-- Maven Compiler Plugin configured for JDK 21 -->
+            <!-- Compile with modern JDK release flag -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.13.0</version>
                 <configuration>
-                    <release>21</release>
+                    <release>${maven.compiler.release}</release>
                 </configuration>
             </plugin>
 
-            <!-- Maven WAR Plugin -->
+            <!-- Execute JUnit 5 test suites during 'mvn test' -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.2</version>
+            </plugin>
+
+            <!-- Package WAR cleanly even if Servlets use @WebServlet instead of web.xml -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-war-plugin</artifactId>
@@ -105,13 +104,6 @@
                 <configuration>
                     <failOnMissingWebXml>false</failOnMissingWebXml>
                 </configuration>
-            </plugin>
-
-            <!-- Maven Surefire Plugin (Executes JUnit 5 unit tests during 'mvn test') -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.2.5</version>
             </plugin>
         </plugins>
     </build>
