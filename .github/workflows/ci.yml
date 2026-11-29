@@ -1,0 +1,36 @@
+name: Cinema-Java CI Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+      - 'track-**'
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Check out the repository code
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Set up Java 21 (matches <maven.compiler.release>21</maven.compiler.release> in pom.xml)
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      # 3. Compile and run all isolated JUnit 5 + Mockito unit tests
+      - name: Run Unit Tests
+        run: mvn -B clean test
+
+      # 4. Package the application into a WAR archive to verify build integrity
+      - name: Package WAR
+        run: mvn -B package -DskipTests
