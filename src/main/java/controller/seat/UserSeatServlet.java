@@ -1,23 +1,8 @@
 package controller.seat;
 
 import business.Customer;
-import business.Invoice;
-import business.SeatClass;
 import business.ShowTime;
-import business.Ticket;
-import data.SeatClassDB;
-import data.CustomerDB;
-import data.InvoiceDB;
-
-import data.ShowTimeDB;
-
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.sql.Date;
-import java.time.LocalDate;
-import java.time.ZoneId;
+import service.BookingService;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -25,136 +10,81 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.List;
 
 @WebServlet(name = "UserSeatServlet", urlPatterns = { "/showing/film/seat" })
 public class UserSeatServlet extends HttpServlet {
 
-  protected void bookingSeats(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
+  private BookingService bookingService;
 
-    // Get customer
-    HttpSession session = request.getSession();
-    final Object lock = request.getSession().getId().intern();
+  public UserSeatServlet() {}
 
-    // Get seats
-    String numbersString = request.getParameter("seatNumbers");
-
-    // ensure user choose at least seat
-    if (numbersString.isEmpty()) {
-      session.setAttribute("state", "empty_seat");
-      response.sendRedirect(request.getHeader("Referer"));
-      return;
-    }
-
-    String[] seatNumbersArray = numbersString.split(",");
-    int[] seatNumbersInt = Arrays.stream(seatNumbersArray).mapToInt(Integer::parseInt).toArray();
-
-    Customer customer;
-    synchronized (lock) {
-      customer = (Customer) session.getAttribute("customer");
-    }
-
-    // Not exist customer --> login
-    if (customer == null) {
-      // Redirect to home page
-      response.sendRedirect(request.getHeader("Referer"));
-      return;
-    }
-
-    // Get showtime
-    String showtimeId = request.getParameter("showtimeId");
-    ShowTime showtime = ShowTimeDB.selectShowTime(showtimeId);
-
-    // Create invoice
-    Invoice invoice = new Invoice();
-    invoice.setCustomer(customer);
-    invoice.setboughtDate(Date.valueOf(LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"))));
-    invoice.setTickets(new ArrayList<Ticket>());
-
-    // Create ticket and add to the new invoice
-    for (int seatNumber : seatNumbersInt) {
-      Ticket ticket = new Ticket();
-      ticket.setInvoice(invoice);
-      ticket.setSeatNumber(seatNumber);
-      ticket.setShowtime(showtime);
-
-      // Determine seat class based on seat number
-      int seatClassId = (seatNumber >= 31 && seatNumber <= 60) ? 3 : 2;
-      SeatClass seatClass = SeatClassDB.selectSeatClass(seatClassId);
-      ticket.setSeatClass(seatClass);
-
-      invoice.getTickets().add(ticket);
-    }
-
-    List<Ticket> tickets = invoice.getTickets();
-
-    // Insert tickets
-    // Update the invoice with the tickets
-    // Check if customer has enough balance
-    try {
-      // Check if customer has enough balance
-      double total = invoice.getTotalPrice();
-      if (customer.getBalance() >= total) {
-        double newBalance = customer.getBalance() - total;
-        customer.setBalance(newBalance);
-        CustomerDB.update(customer);
-
-        // add tickets to invoice
-        invoice.setTickets(tickets);
-        InvoiceDB.insert(invoice);
-
-        session.setAttribute("state", "book_success");
-
-        // Forward to the same page
-      } else {
-        tickets = null; // remove tickets
-        invoice = null; // remove invoice
-        session.setAttribute("state", "book_fail");
-      }
-
-      response.sendRedirect(request.getHeader("Referer"));
-
-    } catch (Exception e) {
-      // Log the exception
-      e.printStackTrace();
-
-      session.setAttribute("state", "seat_booked");
-      // Redirect to home page
-      response.sendRedirect(request.getHeader("Referer"));
-    }
-
+  public UserSeatServlet(BookingService bookingService) {
+    this.bookingService = bookingService;
   }
 
-  protected void show(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
-    String url = "/seat.jsp";
+  @Override
+  public void init() {
+    if (this.bookingService == null) {
+      this.bookingService = (BookingService) getServletContext().getAttribute("bookingService");
+    }
+  }
+
+  @Override
+  protected void doGet(HttpServletRequest request, HttpServletResponse response)
+          throws ServletException, IOException {
     String showtimeId = request.getParameter("showtimeId");
-    ShowTime showtime = ShowTimeDB.selectShowTime(showtimeId);
+    ShowTime showtime = bookingService.getShowtimeWithBookedSeats(showtimeId);
 
     if (showtime == null) {
       response.sendRedirect(request.getContextPath() + "/showing");
       return;
     }
 
-    List<Ticket> chosenSeats = showtime.getTickets();
-
     request.setAttribute("showtime", showtime);
-    request.setAttribute("chosenSeats", chosenSeats);
-    request.getRequestDispatcher(url).forward(request, response);
-  }
-
-  @Override
-  protected void doGet(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
-    this.show(request, response);
+    request.setAttribute("chosenSeats", showtime.getTickets());
+    request.getRequestDispatcher("/seat.jsp").forward(request, response);
   }
 
   @Override
   protected void doPost(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
-    String action = request.getParameter("action");
-    if ("bookingSeats".equals(action)) {
-      this.bookingSeats(request, response);
+          throws ServletException, IOException {
+    if (!"bookingSeats".equals(request.getParameter("action"))) {
+      return;
     }
+
+    HttpSession session = request.getSession();
+    Customer customer = (Customer) session.getAttribute("customer");
+    String numbersString = request.getParameter("seatNumbers");
+
+    if (numbersString == null || numbersString.isEmpty()) {
+      session.setAttribute("state", "empty_seat");
+      response.sendRedirect(request.getHeader("Referer"));
+      return;
+    }
+    if (customer == null) {
+      response.sendRedirect(request.getHeader("Referer"));
+      return;
+    }
+
+    try {
+      List<Integer> seatNumbers = Arrays.stream(numbersString.split(","))
+              .map(Integer::parseInt)
+              .toList();
+
+      String showtimeId = request.getParameter("showtimeId");
+      String promoCode = request.getParameter("promoCode");
+      bookingService.bookSeats(customer.getCustomerId(), showtimeId, seatNumbers, promoCode);
+
+      session.setAttribute("state", "book_success");
+    } catch (IllegalStateException e) {
+      session.setAttribute("state", e.getMessage());
+    } catch (Exception e) {
+      session.setAttribute("state", "seat_booked");
+    }
+
+    response.sendRedirect(request.getHeader("Referer"));
   }
 }

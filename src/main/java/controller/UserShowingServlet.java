@@ -1,45 +1,40 @@
 package controller;
 
-import business.Movie;
-import data.MovieDB;
-import java.io.IOException;
+import service.MovieService;
 
-import java.util.List;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
 
 @WebServlet(name = "UserShowingServlet", urlPatterns = { "/showing" })
 public class UserShowingServlet extends HttpServlet {
 
-  @Override
-  protected void doGet(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
+  private MovieService movieService;
 
-    String url = "/showing.jsp";
+  public UserShowingServlet() {}
 
-    String movieName = request.getParameter("movieName");
-
-    if (movieName != null) {
-      List<Movie> movies = MovieDB.selectComingMoviesByName(movieName);
-      request.setAttribute("movies", movies);      
-      request.setAttribute("movieName", movieName);
-      request.getRequestDispatcher(url).forward(request, response);
-      return;
-    }
-
-    List<Movie> movies = MovieDB.selectComingMovies();
-
-    request.setAttribute("movies", movies);
-
-    request.getRequestDispatcher(url).forward(request, response);
+  public UserShowingServlet(MovieService movieService) {
+    this.movieService = movieService;
   }
 
   @Override
-  protected void doPost(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
+  public void init() {
+    if (this.movieService == null) {
+      this.movieService = (MovieService) getServletContext().getAttribute("movieService");
+    }
+  }
 
+  @Override
+  protected void doGet(HttpServletRequest request, HttpServletResponse response)
+          throws ServletException, IOException {
+    String movieName = request.getParameter("movieName");
+    request.setAttribute("movies", movieService.getComingMovies(movieName));
+    if (movieName != null) {
+      request.setAttribute("movieName", movieName);
+    }
+    request.getRequestDispatcher("/showing.jsp").forward(request, response);
   }
 }

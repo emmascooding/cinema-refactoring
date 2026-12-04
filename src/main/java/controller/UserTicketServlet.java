@@ -1,113 +1,88 @@
 package controller;
 
 import business.Customer;
-import business.Invoice;
-import data.CookieUtil;
-import data.CustomerDB;
-import data.InvoiceDB;
-import java.io.IOException;
-import java.sql.Date;
-import java.time.LocalDate;
+import service.BookingService;
+import service.CustomerAccountService;
+
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
+import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
-import javax.servlet.http.Cookie;
-import java.util.List;
 import javax.servlet.http.HttpSession;
+import java.io.IOException;
+import java.util.Arrays;
 
 @WebServlet(name = "UserTicketServlet", urlPatterns = { "/ticket" })
 public class UserTicketServlet extends HttpServlet {
 
-  protected void show(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
-    String url = "/ticket.jsp";
+  private BookingService bookingService;
+  private CustomerAccountService accountService;
 
-    // Get user from session
-    HttpSession session = request.getSession();
-    final Object lock = request.getSession().getId().intern();
-    Customer customer;
+  public UserTicketServlet() {}
 
-    // Get customer from session
-    synchronized (lock) {
-      customer = (Customer) session.getAttribute("customer");
-    }
-
-    // Dont have in session? check in cookie
-    if (customer == null) {
-      // Get all cookies
-      Cookie[] cookies = request.getCookies();
-      String customerId = CookieUtil.getCookieValue(cookies, "customerId");
-
-      if (customerId.isEmpty() || customerId == null) {
-        // check if customerId not exist in cookie --> redirect to login page
-        response.sendRedirect(request.getContextPath() + "/login");
-        return;
-      } else {
-        // if contain cookie --> move to page
-        customer = CustomerDB.selectCustomer_byId(customerId);
-      }
-    }
-
-    String customerId = customer.getCustomerId();
-    // Select all ticket with this customerId
-    List<Invoice> invoices = InvoiceDB.selectInvoices(customerId);
-
-    // Query all ticket with this customerId
-    request.setAttribute("invoices", invoices);
-
-    request.getRequestDispatcher(url).forward(request, response);
+  public UserTicketServlet(BookingService bookingService, CustomerAccountService accountService) {
+    this.bookingService = bookingService;
+    this.accountService = accountService;
   }
 
-  protected void refund(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
-    String url = "/ticket.jsp";
-
-    Customer customer = (Customer) request.getSession().getAttribute("customer");
-    String InvoiceID = request.getParameter("InvoiceID");
-    Invoice invoice = InvoiceDB.selectInvoice(InvoiceID);
-
-    if (invoice == null) {
-      response.sendRedirect(request.getContextPath() + "/ticket");
-      return;
+  @Override
+  public void init() {
+    if (this.bookingService == null) {
+      this.bookingService = (BookingService) getServletContext().getAttribute("bookingService");
     }
-
-    // compare with current date
-    Date showtimeDate = invoice.getTickets().get(0).getShowtime().getDate();
-
-    // Get the date two days from now
-    LocalDate twoDaysFromNow = LocalDate.now().plusDays(2);
-
-    // cannot refund if exceed 2 days before
-    if (showtimeDate.before(Date.valueOf(twoDaysFromNow))) {
-      request.setAttribute("state", "fail");
-      request.setAttribute("invoices", InvoiceDB.selectInvoices(customer.getCustomerId()));
-      request.getRequestDispatcher("/ticket.jsp").forward(request, response);
-      return;
+    if (this.accountService == null) {
+      this.accountService = (CustomerAccountService) getServletContext().getAttribute("accountService");
     }
-
-    double refundTotal = invoice.getTotalPrice();
-    InvoiceDB.delete(invoice);
-
-    customer.setBalance(customer.getBalance() + refundTotal);
-    CustomerDB.update(customer);
-
-    request.setAttribute("state", "success");
-    request.setAttribute("invoices", InvoiceDB.selectInvoices(customer.getCustomerId()));
-    request.getRequestDispatcher(url).forward(request, response);
   }
 
   @Override
   protected void doGet(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
+          throws ServletException, IOException {
+    HttpSession session = request.getSession();
+    Customer customer = (Customer) session.getAttribute("customer");
 
-    this.show(request, response);
+    if (customer == null) {
+      String cookieCustomerId = extractCookie(request.getCookies(), "customerId");
+      if (cookieCustomerId == null || cookieCustomerId.isEmpty()) {
+        response.sendRedirect(request.getContextPath() + "/login");
+        return;
+      }
+      customer = accountService.findCustomerById(cookieCustomerId);
+      session.setAttribute("customer", customer);
+    }
+
+    request.setAttribute("invoices", bookingService.getCustomerInvoices(customer.getCustomerId()));
+    request.getRequestDispatcher("/ticket.jsp").forward(request, response);
   }
 
   @Override
   protected void doPost(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
-    this.refund(request, response);
+          throws ServletException, IOException {
+    Customer customer = (Customer) request.getSession().getAttribute("customer");
+    String invoiceId = request.getParameter("InvoiceID");
+
+    try {
+      bookingService.refundInvoice(customer.getCustomerId(), invoiceId);
+      request.setAttribute("state", "success");
+    } catch (IllegalArgumentException e) {
+      response.sendRedirect(request.getContextPath() + "/ticket");
+      return;
+    } catch (IllegalStateException e) {
+      request.setAttribute("state", e.getMessage());
+    }
+
+    request.setAttribute("invoices", bookingService.getCustomerInvoices(customer.getCustomerId()));
+    request.getRequestDispatcher("/ticket.jsp").forward(request, response);
+  }
+
+  private String extractCookie(Cookie[] cookies, String name) {
+    if (cookies == null) return null;
+    return Arrays.stream(cookies)
+            .filter(c -> name.equals(c.getName()))
+            .map(Cookie::getValue)
+            .findFirst()
+            .orElse(null);
   }
 }

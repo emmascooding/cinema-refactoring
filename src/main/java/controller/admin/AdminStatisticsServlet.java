@@ -1,51 +1,43 @@
 package controller.admin;
 
-import data.MovieDB;
-import data.ShowTimeDB;
-import data.TicketDB;
+import service.DashboardStats;
+import service.FacilityStatsService;
 
-import java.io.IOException;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
 
 @WebServlet(name = "AdminSeatClassServlet", urlPatterns = { "/admin/statistics" })
 public class AdminStatisticsServlet extends HttpServlet {
 
-  protected void show(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
-    String url = "/admin/statistics.jsp";
+  private FacilityStatsService facilityStatsService;
 
-    // Calculate the total revenue from all tickets
-    int totalRevenue = TicketDB.CountTotalRevenue();
-    request.setAttribute("totalRevenue", totalRevenue);
+  public AdminStatisticsServlet() {}
 
-    // Count the total number of tickets
-    int totalTickets = TicketDB.CountTotalTickets();
-    request.setAttribute("totalTickets", totalTickets);
+  public AdminStatisticsServlet(FacilityStatsService facilityStatsService) {
+    this.facilityStatsService = facilityStatsService;
+  }
 
-    // Count the total number of showtimes
-    int totalShowtimes = ShowTimeDB.countTotalShowtimes();
-    request.setAttribute("totalShowtimes", totalShowtimes);
-
-    // Count the total number of tickets
-    int totalMovies = MovieDB.countTotalMovies();
-    request.setAttribute("totalMovies", totalMovies);
-
-    request.getRequestDispatcher(url).forward(request, response);
+  @Override
+  public void init() {
+    if (this.facilityStatsService == null) {
+      this.facilityStatsService = (FacilityStatsService) getServletContext().getAttribute("facilityStatsService");
+    }
   }
 
   @Override
   protected void doGet(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
-    this.show(request, response);
-  }
+          throws ServletException, IOException {
+    DashboardStats stats = facilityStatsService.getDashboardStats();
 
-  @Override
-  protected void doPost(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
+    request.setAttribute("totalRevenue", stats.totalRevenue());
+    request.setAttribute("totalTickets", stats.totalTickets());
+    request.setAttribute("totalShowtimes", stats.totalShowtimes());
+    request.setAttribute("totalMovies", stats.totalMovies());
 
+    request.getRequestDispatcher("/admin/statistics.jsp").forward(request, response);
   }
 }

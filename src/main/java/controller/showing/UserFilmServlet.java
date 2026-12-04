@@ -1,49 +1,46 @@
 package controller.showing;
 
-import business.Movie;
-import business.ShowTime;
+import business.Customer;
+import service.MovieService;
 
-import data.MovieDB;
-import data.ShowTimeDB;
-import java.io.IOException;
-import java.util.List;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
-import java.sql.Date;
+import java.io.IOException;
 
 @WebServlet(name = "UserFilmServlet", urlPatterns = { "/showing/film" })
 public class UserFilmServlet extends HttpServlet {
 
-  protected void show(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
-    String url = "/film.jsp";
+  private MovieService movieService;
 
-    String movieID = request.getParameter("movieID");
+  public UserFilmServlet() {}
 
-    Movie movie = MovieDB.selectMovie(movieID);
+  public UserFilmServlet(MovieService movieService) {
+    this.movieService = movieService;
+  }
 
-    List<Date> comingDates = ShowTimeDB.selectComingDate_byMovieId(movieID);
-    List<ShowTime> comingShowTimes = ShowTimeDB.selectComingShowTime_ByMovieID(movieID);
-
-    request.setAttribute("movie", movie);
-    request.setAttribute("comingDates", comingDates);
-    request.setAttribute("comingShowTimes", comingShowTimes);
-
-    request.getRequestDispatcher(url).forward(request, response);
+  @Override
+  public void init() {
+    if (this.movieService == null) {
+      this.movieService = (MovieService) getServletContext().getAttribute("movieService");
+    }
   }
 
   @Override
   protected void doGet(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
-    this.show(request, response);
-  }
+          throws ServletException, IOException {
+    String movieID = request.getParameter("movieID");
 
-  @Override
-  protected void doPost(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
+    request.setAttribute("movie", movieService.getMovieById(movieID));
+    request.setAttribute("comingDates", movieService.getComingDatesByMovie(movieID));
+    request.setAttribute("comingShowTimes", movieService.getComingShowTimesByMovie(movieID));
 
+    Customer customer = (Customer) request.getSession().getAttribute("customer");
+    int userId = (customer != null) ? Integer.parseInt(customer.getCustomerId()) : 0;
+    request.setAttribute("recommendations", movieService.getRecommendationsForUser(userId));
+
+    request.getRequestDispatcher("/film.jsp").forward(request, response);
   }
 }

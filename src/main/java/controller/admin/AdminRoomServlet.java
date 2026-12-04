@@ -1,148 +1,71 @@
 package controller.admin;
 
-import business.Room;
-import data.RoomDB;
-import java.io.IOException;
-import java.util.List;
+import service.FacilityStatsService;
+
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
 
 @WebServlet(name = "AdminRoomServlet", urlPatterns = { "/admin/rooms" })
 public class AdminRoomServlet extends HttpServlet {
 
-  // Navigate to update room page
-  protected void update(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
-    String url = "/admin/rooms.jsp";
+  private FacilityStatsService facilityStatsService;
 
-    // get room
-    int roomNumber = Integer.parseInt(request.getParameter("roomNumber"));
-    Room room = RoomDB.selectRoom(roomNumber);
+  public AdminRoomServlet() {}
 
-    // put to attribute
-    request.setAttribute("room", room);
-    request.setAttribute("action", "update");
-
-    request.getRequestDispatcher(url).forward(request, response);
+  public AdminRoomServlet(FacilityStatsService facilityStatsService) {
+    this.facilityStatsService = facilityStatsService;
   }
 
-  // Navigate to add movie page
-  protected void show(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
-    String url = "/admin/rooms.jsp";
-
-    List<Room> rooms = RoomDB.selectRooms();
-    request.setAttribute("rooms", rooms);
-
-    request.getRequestDispatcher(url).forward(request, response);
-  }
-
-  // Navigate to add movie page
-  protected void add(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
-    String url = "/admin/rooms.jsp";
-
-    request.setAttribute("action", "add");
-    request.getRequestDispatcher(url).forward(request, response);
-  }
-
-  // Handle add movie
-  protected void addRoom(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
-    // handle logic
-    int maxSeats = Integer.parseInt(request.getParameter("maxSeats"));
-    String screenQuality = request.getParameter("screenQuality");
-
-    // set new values
-    Room room = new Room();
-    room.setMaxSeats(maxSeats);
-    room.setScreenQuality(screenQuality);
-
-    // add to DB
-    RoomDB.insert(room);
-
-    // redirect to rooms page
-    String roomsPage = request.getRequestURI();
-    response.sendRedirect(roomsPage);
-  }
-
-  // Handle update room
-  protected void updateRoom(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
-
-    String roomsPage = request.getRequestURI();
-
-    // get values
-    int roomNumer = Integer.parseInt(request.getParameter("roomNumber"));
-    int maxSeats = Integer.parseInt(request.getParameter("maxSeats"));
-    String screenQuality = request.getParameter("screenQuality");
-
-    // set new values
-    Room room = RoomDB.selectRoom(roomNumer);
-    room.setMaxSeats(maxSeats);
-    room.setScreenQuality(screenQuality);
-
-    // commit
-    RoomDB.update(room);
-
-    response.sendRedirect(roomsPage);
-  }
-
-  // Handle delete room
-  protected void deleteRoom(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
-
-    String roomsPage = request.getRequestURI();
-
-    // get values
-    int roomNumer = Integer.parseInt(request.getParameter("roomNumber"));
-    Room room = RoomDB.selectRoom(roomNumer);
-
-    // delete
-    RoomDB.delete(room);
-
-    response.sendRedirect(roomsPage);
+  @Override
+  public void init() {
+    if (this.facilityStatsService == null) {
+      this.facilityStatsService = (FacilityStatsService) getServletContext().getAttribute("facilityStatsService");
+    }
   }
 
   @Override
   protected void doGet(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
-
+          throws ServletException, IOException {
+    String url = "/admin/rooms.jsp";
     String action = request.getParameter("action");
-    if (null == action) {
-      this.show(request, response);
+
+    if ("update".equals(action)) {
+      int roomNumber = Integer.parseInt(request.getParameter("roomNumber"));
+      request.setAttribute("room", facilityStatsService.getRoomByNumber(roomNumber));
+      request.setAttribute("action", "update");
+    } else if ("add".equals(action)) {
+      request.setAttribute("action", "add");
     } else {
-      switch (action) {
-        case "update" ->
-          this.update(request, response);
-        case "add" ->
-          this.add(request, response);
-        default -> {
-        }
-      }
+      request.setAttribute("rooms", facilityStatsService.getAllRooms());
     }
+    request.getRequestDispatcher(url).forward(request, response);
   }
 
   @Override
   protected void doPost(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
+          throws ServletException, IOException {
     request.setCharacterEncoding("UTF-8");
     String action = request.getParameter("action");
 
-    if (null != action) {
-      switch (action) {
-        case "update" ->
-          this.updateRoom(request, response);
-        case "delete" ->
-          this.deleteRoom(request, response);
-        case "add" ->
-          this.addRoom(request, response);
-        default -> {
-        }
-      }
+    if ("add".equals(action)) {
+      facilityStatsService.createRoom(
+              Integer.parseInt(request.getParameter("maxSeats")),
+              request.getParameter("screenQuality")
+      );
+    } else if ("update".equals(action)) {
+      facilityStatsService.updateRoom(
+              Integer.parseInt(request.getParameter("roomNumber")),
+              Integer.parseInt(request.getParameter("maxSeats")),
+              request.getParameter("screenQuality")
+      );
+    } else if ("delete".equals(action)) {
+      facilityStatsService.deleteRoom(Integer.parseInt(request.getParameter("roomNumber")));
     }
+
+    response.sendRedirect(request.getRequestURI());
   }
 }

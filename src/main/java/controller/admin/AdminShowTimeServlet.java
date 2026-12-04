@@ -1,170 +1,81 @@
 package controller.admin;
 
-import business.Movie;
-import business.Room;
-import business.ShowTime;
-import data.MovieDB;
-import data.RoomDB;
-import data.ShowTimeDB;
-import java.io.IOException;
+import service.MovieService;
 
-import java.util.List;
-import java.sql.Time;
-import java.sql.Date;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.sql.Date;
+import java.sql.Time;
 
 @WebServlet(name = "AdminShowTimeServlet", urlPatterns = { "/admin/showtimes" })
 public class AdminShowTimeServlet extends HttpServlet {
 
-  protected void update(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
-    // Navigate to edit movie page
-    String url = "/admin/showtimes.jsp";
-    String action = request.getParameter("action");
+  private MovieService movieService;
 
-    request.setAttribute("action", action);
-    request.getRequestDispatcher(url).forward(request, response);
+  public AdminShowTimeServlet() {}
+
+  public AdminShowTimeServlet(MovieService movieService) {
+    this.movieService = movieService;
   }
 
-  protected void show(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
-    String url = "/admin/showtimes.jsp";
-
-    List<ShowTime> showTimes = ShowTimeDB.selectShowTimes();
-    request.setAttribute("showTimes", showTimes);
-    String movieName = request.getParameter("movieName");
-
-    if (movieName != null) {
-      showTimes = ShowTimeDB.selectShowTimesByName(movieName);
-      request.setAttribute("showTimes", showTimes);      
-      request.setAttribute("movieName", movieName);
-      request.getRequestDispatcher(url).forward(request, response);
-      return;
+  @Override
+  public void init() {
+    if (this.movieService == null) {
+      this.movieService = (MovieService) getServletContext().getAttribute("movieService");
     }
-
-    request.getRequestDispatcher(url).forward(request, response);
-  }
-
-  // Navigate to add movie page
-  protected void add(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
-    String url = "/admin/showtimes.jsp";
-
-    // get value to choose room and movie
-    List<Movie> movies = MovieDB.selectMovies();
-    request.setAttribute("movies", movies);
-    List<Room> rooms = RoomDB.selectRooms();
-    request.setAttribute("rooms", rooms);
-
-    request.setAttribute("action", "add");
-    request.getRequestDispatcher(url).forward(request, response);
-  }
-
-  // Handle add movie
-  protected void addShowTime(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
-    // get value
-    String movieID = request.getParameter("movieID");
-    int roomNumber = Integer.parseInt(request.getParameter("roomNumber"));
-    Date date = Date.valueOf(request.getParameter("date"));
-    Time time = Time.valueOf(request.getParameter("time") + ":00");
-    int price = Integer.parseInt(request.getParameter("price"));
-
-    // set value
-    ShowTime showTime = new ShowTime();
-    showTime.setPrice(price);
-    showTime.setDate(date);
-    showTime.setStartTime(time);
-
-    Movie movie = MovieDB.selectMovie(movieID);
-    showTime.setMovie(movie);
-
-    Room room = RoomDB.selectRoom(roomNumber);
-    showTime.setRoom(room);
-
-    ShowTimeDB.insert(showTime);
-    // edirect to movies page
-    String showTimePage = request.getRequestURI();
-    response.sendRedirect(showTimePage);
-  }
-
-  // Handle update movie
-  protected void updateShowTime(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
-
-    // edirect to movies page
-    String showTimePage = request.getRequestURI();
-    response.sendRedirect(showTimePage);
-  }
-
-  // Handle delete movie
-  protected void deleteShowTime(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
-    String showTimeID = request.getParameter("showTimeID");
-
-    // handle delete showtime
-    ShowTime showTime = ShowTimeDB.selectShowTime(showTimeID);
-    ShowTimeDB.delete(showTime);
-
-    // redirect to movies page
-    String showTimePage = request.getRequestURI();
-    response.sendRedirect(showTimePage);
   }
 
   @Override
   protected void doGet(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
-
+          throws ServletException, IOException {
+    String url = "/admin/showtimes.jsp";
     String action = request.getParameter("action");
-    if (null == action) {
-      this.show(request, response);
+
+    if ("update".equals(action)) {
+      request.setAttribute("action", "update");
+    } else if ("add".equals(action)) {
+      request.setAttribute("movies", movieService.getAllMovies());
+      request.setAttribute("rooms", movieService.getAllRooms());
+      request.setAttribute("action", "add");
     } else {
-      switch (action) {
-        case "update" ->
-          this.update(request, response);
-        case "add" ->
-          this.add(request, response);
-        default -> {
-        }
+      String movieName = request.getParameter("movieName");
+      if (movieName != null) {
+        request.setAttribute("showTimes", movieService.searchShowTimesByMovieName(movieName));
+        request.setAttribute("movieName", movieName);
+      } else {
+        request.setAttribute("showTimes", movieService.getAllShowTimes());
       }
     }
+    request.getRequestDispatcher(url).forward(request, response);
   }
 
   @Override
   protected void doPost(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
+          throws ServletException, IOException {
     request.setCharacterEncoding("UTF-8");
     String action = request.getParameter("action");
 
-    if (null != action) {
-      try {
-        switch (action) {
-          case "update" ->
-            this.updateShowTime(request, response);
-          case "delete" ->
-            this.deleteShowTime(request, response);
-          case "add" ->
-            this.addShowTime(request, response);
-          default -> {
-          }
-        }
-      } catch (Exception e) {
-        // Log the exception
-        e.printStackTrace();
-
-        request.setAttribute("state", "fail");
-        String url = "/admin/showtimes.jsp";
-        List<ShowTime> showTimes = ShowTimeDB.selectShowTimes();
-        request.setAttribute("showTimes", showTimes);
-        
-        // Redirect to an error page or back to the form page
-        request.getRequestDispatcher(url).forward(request, response);
+    try {
+      if ("add".equals(action)) {
+        movieService.createShowTime(
+                request.getParameter("movieID"),
+                Integer.parseInt(request.getParameter("roomNumber")),
+                Date.valueOf(request.getParameter("date")),
+                Time.valueOf(request.getParameter("time") + ":00"),
+                Integer.parseInt(request.getParameter("price"))
+        );
+      } else if ("delete".equals(action)) {
+        movieService.deleteShowTime(request.getParameter("showTimeID"));
       }
+      response.sendRedirect(request.getRequestURI());
+    } catch (Exception e) {
+      request.setAttribute("state", "fail");
+      request.setAttribute("showTimes", movieService.getAllShowTimes());
+      request.getRequestDispatcher("/admin/showtimes.jsp").forward(request, response);
     }
-
   }
 }
