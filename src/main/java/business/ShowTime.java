@@ -1,11 +1,6 @@
 package business;
 
 import java.io.Serializable;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.ManyToOne;
 import java.sql.Time;
 import java.sql.Date;
 import java.text.SimpleDateFormat;
@@ -13,32 +8,17 @@ import java.time.LocalTime;
 import java.time.format.TextStyle;
 import java.util.List;
 import java.util.Locale;
-import javax.persistence.JoinColumn;
-import javax.persistence.OneToMany;
-import org.eclipse.persistence.annotations.UuidGenerator;
 
-@Entity
 public class ShowTime implements Serializable {
 
-  @OneToMany(mappedBy = "showtime")
   private List<Ticket> tickets;
 
-  @ManyToOne
-  @JoinColumn(name = "movie_id")
   private Movie movie;
 
-  @ManyToOne
-  @JoinColumn(name = "room_number")
   private Room room;
 
-  @Id
-  @UuidGenerator(name = "UUID")
-  @GeneratedValue(generator = "UUID")
-  @Column(name = "showtime_id")
   private String showtimeId;
-  @Column(name = "show_date")
   private Date date;
-  @Column(name = "start_time")
   private Time startTime;
   private int price;
 

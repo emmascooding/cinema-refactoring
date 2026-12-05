@@ -2,32 +2,17 @@ package business;
 
 import java.io.Serializable;
 import java.util.List;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.OneToMany;
 import java.sql.Time;
 
-import org.eclipse.persistence.annotations.UuidGenerator;
-
-@Entity
 public class Movie implements Serializable {
 
-  @OneToMany(mappedBy = "movie")
   private List<ShowTime> showTimes;
 
-  @Id
-  @UuidGenerator(name = "UUID")
-  @GeneratedValue(generator = "UUID")
-  @Column(name = "movie_id")
   private String movieID;
 
-  @Column(unique = true)
   private String title;
   private String genre;
   private String director;
-  @Column(name = "main_actor")
   private String mainActor;
   private Time duration;
   private String description;

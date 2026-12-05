@@ -17,6 +17,8 @@
         <mockito.version>5.14.2</mockito.version>
         <jackson.version>2.18.1</jackson.version>
         <postgresql.version>42.7.4</postgresql.version>
+        <jakarta.mail.version>2.0.1</jakarta.mail.version>
+        <jacoco.version>0.8.12</jacoco.version>
     </properties>
 
     <dependencies>
@@ -41,21 +43,28 @@
             <version>1.2</version>
         </dependency>
 
-        <!-- 2. PostgreSQL JDBC Driver (Replaces checked-in postgresql-*.jar) -->
+        <!-- 2. PostgreSQL JDBC driver -->
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <version>${postgresql.version}</version>
         </dependency>
 
-        <!-- 3. JSON Serialization for FastApiCinemaAdapter -->
+        <!-- 3. Mail (adapter.MailUtilGmailDB imports jakarta.mail.* - bundle = API + SMTP implementation) -->
+        <dependency>
+            <groupId>com.sun.mail</groupId>
+            <artifactId>jakarta.mail</artifactId>
+            <version>${jakarta.mail.version}</version>
+        </dependency>
+
+        <!-- 4. JSON Serialization for FastApiRecommendationAdapter -->
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
             <version>${jackson.version}</version>
         </dependency>
 
-        <!-- 4. Unit Testing: JUnit 5 + Mockito (Track A & Track B isolated tests) -->
+        <!-- 5. Unit Testing: JUnit 5 + Mockito -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
@@ -104,6 +113,27 @@
                 <configuration>
                     <failOnMissingWebXml>false</failOnMissingWebXml>
                 </configuration>
+            </plugin>
+
+            <!-- Coverage report in target/site/jacoco (report only, no failing threshold) -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${jacoco.version}</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>

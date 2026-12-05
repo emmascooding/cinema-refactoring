@@ -1,25 +1,28 @@
-name: Cinema-Java CI Pipeline
+name: Cinema-Java CI/CD Pipeline
 
 on:
   push:
-    branches:
-      - main
-      - 'feature/**'
-      - 'track-**'
+    branches: [ main, 'feature/**', 'track-**' ]
   pull_request:
-    branches:
-      - main
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
-  build-and-test:
+  java-build-and-test:
+    name: Java - test and package WAR
     runs-on: ubuntu-latest
-
+    timeout-minutes: 15
     steps:
-      # 1. Check out the repository code
-      - name: Checkout repository
+      - name: Checkout code
         uses: actions/checkout@v4
 
-      # 2. Set up Java 21 (matches <maven.compiler.release>21</maven.compiler.release> in pom.xml)
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
@@ -27,10 +30,75 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      # 3. Compile and run all isolated JUnit 5 + Mockito unit tests
-      - name: Run Unit Tests
-        run: mvn -B clean test
+      - name: Run JUnit 5 & Mockito tests (with JaCoCo coverage)
+        run: mvn -B clean verify
 
-      # 4. Package the application into a WAR archive to verify build integrity
       - name: Package WAR
         run: mvn -B package -DskipTests
+
+      - name: Upload WAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: cinema-java-war
+          path: target/cinema-java.war
+          if-no-files-found: error
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report
+          path: target/site/jacoco
+          if-no-files-found: ignore
+
+  python-fastapi-check:
+    name: Python - FastAPI tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: fastapi_service
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+          cache: 'pip'
+          cache-dependency-path: fastapi_service/requirements*.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run pytest
+        run: python -m pytest -q
+
+  docker-build:
+    name: Docker - build images
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [ java-build-and-test, python-fastapi-check ]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build web (Tomcat + WAR) image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: cinema-web:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build FastAPI image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./fastapi_service
+          push: false
+          tags: cinema-fastapi:ci

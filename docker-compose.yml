@@ -1,0 +1,44 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: cinema-postgres
+    environment:
+      POSTGRES_DB: cinema
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./public.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d cinema"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  fastapi:
+    build:
+      context: ./fastapi_service
+    container_name: cinema-fastapi
+    ports:
+      - "8000:8000"
+
+  cinema-web:
+    build:
+      context: .
+    container_name: cinema-web
+    depends_on:
+      postgres:
+        condition: service_healthy
+      fastapi:
+        condition: service_started
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/cinema
+      DB_USER: postgres
+      DB_PASSWORD: password
+      FASTAPI_BASE_URL: http://fastapi:8000
+      CINEMA_ADMIN_USER: admin
+      CINEMA_ADMIN_PASS: admin
+      # MAIL_USERNAME / MAIL_PASSWORD: optional, enables registration / recovery e-mails
+    ports:
+      - "8080:8080"

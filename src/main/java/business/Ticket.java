@@ -1,35 +1,16 @@
 package business;
 
 import java.io.Serializable;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.JoinColumn;
-import javax.persistence.ManyToOne;
-import org.eclipse.persistence.annotations.UuidGenerator;
 
-@Entity
 public class Ticket implements Serializable {
 
-  @ManyToOne
-  @JoinColumn(name = "showtime_id")
   private ShowTime showtime;
 
-  @ManyToOne
-  @JoinColumn(name = "seatclass_id")
   private SeatClass seatClass;
 
-  @ManyToOne
-  @JoinColumn(name = "invoice_id")
   private Invoice invoice;
 
-  @Id
-  @UuidGenerator(name = "UUID")
-  @GeneratedValue(generator = "UUID")
-  @Column(name = "ticket_id")
   private String ticketID;
-  @Column(name = "seat_number")
   private int seatNumber;
 
   public String getTicketID() {

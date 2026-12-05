@@ -38,9 +38,16 @@ public class UserFilmServlet extends HttpServlet {
     request.setAttribute("comingShowTimes", movieService.getComingShowTimesByMovie(movieID));
 
     Customer customer = (Customer) request.getSession().getAttribute("customer");
-    int userId = (customer != null) ? Integer.parseInt(customer.getCustomerId()) : 0;
+    int userId = toRecommendationUserId(customer);
     request.setAttribute("recommendations", movieService.getRecommendationsForUser(userId));
 
     request.getRequestDispatcher("/film.jsp").forward(request, response);
+  }
+
+  private static int toRecommendationUserId(Customer customer) {
+    if (customer == null || customer.getCustomerId() == null) {
+      return 0;
+    }
+    return customer.getCustomerId().hashCode() & Integer.MAX_VALUE;
   }
 }

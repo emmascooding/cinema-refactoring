@@ -1,7 +1,7 @@
 package service;
 
 import business.Customer;
-import data.MailUtilGmailDB;
+import adapter.MailUtilGmailDB;
 import repository.CustomerRepository;
 
 import java.util.Objects;

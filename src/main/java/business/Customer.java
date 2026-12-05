@@ -2,35 +2,18 @@ package business;
 
 import java.io.Serializable;
 import java.util.List;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.OneToMany;
-import javax.persistence.Table;
-import org.eclipse.persistence.annotations.UuidGenerator;
 
-@Entity
-@Table(name = "customer")
 public class Customer implements Serializable {
 
-  @OneToMany(mappedBy = "customer")
   private List<Invoice> invoices;
 
-  @Column(unique = true)
   private String username;
   private String password;
   private String fullname;
-  @Column(unique = true)
   private String email;
-  @Column(name = "phone_number")
   private String phoneNumber;
   private double balance;
 
-  @Id
-  @UuidGenerator(name = "UUID")
-  @GeneratedValue(generator = "UUID")
-  @Column(name = "customer_id")
   private String customerId;
 
   public List<Invoice> getInvoices() {

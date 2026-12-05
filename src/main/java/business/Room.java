@@ -2,28 +2,13 @@ package business;
 
 import java.io.Serializable;
 import java.util.List;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
-import javax.persistence.OneToMany;
-import javax.persistence.SequenceGenerator;
 
-@Entity
 public class Room implements Serializable {
 
-  @OneToMany(mappedBy = "room")
   private List<ShowTime> showTimes;
 
-  @Id
-  @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "sequence-generator")
-  @SequenceGenerator(name = "sequence-generator", sequenceName = "the_sequence_name")
-  @Column(name = "room_number")
   private int roomNumber;
-  @Column(name = "max_seats")
   private int maxSeats;
-  @Column(name = "screen_quality")
   private String screenQuality;
 
   public int getRoomNumber() {

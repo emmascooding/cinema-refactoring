@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Context path="/NTVCinema">
-    <Resource name="cinemaDB" auth="Container"
+<!--
+  Fallback used only when the DB_URL environment variable is NOT set
+  (AppContextListener then looks up java:comp/env/jdbc/cinema).
+  Replace the placeholders for a local Tomcat install; never commit real credentials.
+-->
+<Context>
+    <Resource name="jdbc/cinema" auth="Container"
+              type="javax.sql.DataSource"
               driverClassName="org.postgresql.Driver"
-              url="jdbc:postgresql://databaseIP/db_cinema"
-              username="username" password="password"
-              maxActive="100" maxldle="30" maxWait ="10000"
-              logAbandoned="true" removeAbandoned="true"
-              removeAbandonedTimeout="60" type="javax.sql.DataSource" />
-
+              url="jdbc:postgresql://localhost:5432/cinema"
+              username="postgres" password="password"
+              maxTotal="50" maxIdle="10" maxWaitMillis="10000"
+              removeAbandonedOnBorrow="true" removeAbandonedTimeout="60" logAbandoned="true"/>
 </Context>
-

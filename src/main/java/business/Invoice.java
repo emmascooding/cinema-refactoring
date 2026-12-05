@@ -3,31 +3,14 @@ package business;
 import java.io.Serializable;
 import java.util.List;
 
-import javax.persistence.CascadeType;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.ManyToOne;
-import org.eclipse.persistence.annotations.UuidGenerator;
 import java.sql.Date;
-import javax.persistence.JoinColumn;
-import javax.persistence.OneToMany;
 
-@Entity
 public class Invoice implements Serializable {
 
-  @OneToMany(mappedBy = "invoice", cascade = CascadeType.ALL)
   private List<Ticket> tickets;
 
-  @ManyToOne
-  @JoinColumn(name = "customer_id")
   private Customer customer;
 
-  @Id
-  @UuidGenerator(name = "UUID")
-  @GeneratedValue(generator = "UUID")
-  @Column(name = "invoice_id")
   private String invoiceID;
   private Date boughtDate;
 

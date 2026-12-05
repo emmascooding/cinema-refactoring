@@ -1,4 +1,20 @@
-nbproject/private/
+# Build output
+target/
 build/
 dist/
+nbproject/private/
 .nb-gradle/
+
+# IDE
+.idea/
+*.iml
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets / local config
+.env

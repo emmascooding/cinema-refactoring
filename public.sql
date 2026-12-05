@@ -80,7 +80,7 @@ CREATE TABLE "public"."invoice" (
 DROP TABLE IF EXISTS "public"."movie";
 CREATE TABLE "public"."movie" (
   "movie_id" varchar(255) COLLATE "pg_catalog"."default" NOT NULL,
-  "description" varchar(255) COLLATE "pg_catalog"."default",
+  "description" text COLLATE "pg_catalog"."default",
   "director" varchar(255) COLLATE "pg_catalog"."default",
   "duration" time(6),
   "genre" varchar(255) COLLATE "pg_catalog"."default",
@@ -162,11 +162,16 @@ CREATE TABLE "public"."showtime" (
 -- ----------------------------
 -- Records of showtime
 -- ----------------------------
-INSERT INTO "public"."showtime" VALUES ('3AAA72DB-040F-4ECC-B601-1636BE557EC7', '2023-11-29', 60000, '08:00:00', '6C40B1C6-F992-4009-97FC-8FCADFB8E57B', 101);
-INSERT INTO "public"."showtime" VALUES ('3505BC73-727D-48DE-8A01-B69D085F129D', '2023-11-28', 70000, '09:00:00', 'EAECA91C-85AE-4EE3-977F-34FCB6A8C98E', 101);
-INSERT INTO "public"."showtime" VALUES ('E2BD3441-2F55-4A89-A500-EC25FBDC9665', '2023-11-28', 60000, '22:15:00', 'D8430069-7C50-4342-81E3-48E7EEE67391', 102);
-INSERT INTO "public"."showtime" VALUES ('78D16F70-6641-41EC-84FC-A2F72B254435', '2023-11-27', 80000, '20:20:00', 'CDDEACE3-F679-4125-9702-9922EC8954CE', 102);
-INSERT INTO "public"."showtime" VALUES ('3453B99A-B925-4373-912F-1B1F1CF8CC3D', '2023-11-29', 80000, '19:00:00', '5C6FCEEA-2F25-4929-BF7F-5B2F843088CB', 103);
+-- Demo showtimes relative to the day the database is created, so every movie
+-- always has upcoming showings (today + 1 ... today + 5).
+INSERT INTO "public"."showtime" ("showtime_id", "show_date", "price", "start_time", "movie_id", "room_number")
+SELECT upper(gen_random_uuid()::text),
+       CURRENT_DATE + 1 + (n % 5)::int,
+    60000 + (n % 3) * 10000,
+       time '10:00' + (n * interval '90 minutes'),
+       movie_id,
+       101 + (n % 3)::int
+FROM (SELECT movie_id, row_number() OVER (ORDER BY title) AS n FROM "public"."movie") m;
 
 -- ----------------------------
 -- Table structure for ticket

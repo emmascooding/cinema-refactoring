@@ -3,13 +3,13 @@ package service;
 import business.Booking;
 import business.Customer;
 import business.Invoice;
+import business.SeatLayout;
 import business.ShowTime;
 import repository.BookingRepository;
 import repository.CustomerRepository;
 import repository.ShowTimeRepository;
 import repository.TicketRepository;
-import service.pricing.BookingContext;
-import service.pricing.PricingStrategy;
+import pricing.TicketPricing;
 
 import java.sql.Date;
 import java.time.DayOfWeek;
@@ -27,12 +27,12 @@ public class BookingServiceImpl implements BookingService {
     private final TicketRepository ticketRepository;
     private final ShowTimeRepository showTimeRepository;
     private final CustomerRepository customerRepository;
-    private final PricingStrategy standardPricing;
-    private final PricingStrategy vipPricing;
-    private final PricingStrategy studentPricing;
-    private final PricingStrategy weekendPricing;
+    private final TicketPricing standardPricing;
+    private final TicketPricing vipPricing;
+    private final TicketPricing studentPricing;
+    private final TicketPricing weekendPricing;
 
-    public BookingServiceImpl(BookingRepository bookingRepository, TicketRepository ticketRepository, ShowTimeRepository showTimeRepository, CustomerRepository customerRepository, PricingStrategy standardPricing, PricingStrategy vipPricing, PricingStrategy studentPricing, PricingStrategy weekendPricing) {
+    public BookingServiceImpl(BookingRepository bookingRepository, TicketRepository ticketRepository, ShowTimeRepository showTimeRepository, CustomerRepository customerRepository, TicketPricing standardPricing, TicketPricing vipPricing, TicketPricing studentPricing, TicketPricing weekendPricing) {
         this.bookingRepository = Objects.requireNonNull(bookingRepository);
         this.ticketRepository = Objects.requireNonNull(ticketRepository);
         this.showTimeRepository = Objects.requireNonNull(showTimeRepository);
@@ -129,15 +129,13 @@ public class BookingServiceImpl implements BookingService {
 
         double sum = 0.0;
         for (int seatNumber : seatNumbers) {
-            boolean isVipSeat = (seatNumber >= 31 && seatNumber <= 60);
-            PricingStrategy strategy = selectStrategy(isVipSeat, isWeekend, promoCode);
-            BookingContext context = new BookingContext(showtime, seatNumber, promoCode);
-            sum += strategy.calculatePrice(basePrice, context);
+            TicketPricing pricing = selectPricing(SeatLayout.isVip(seatNumber), isWeekend, promoCode);
+            sum += pricing.calculatePrice(basePrice);
         }
         return sum;
     }
 
-    private PricingStrategy selectStrategy(boolean isVipSeat, boolean isWeekend, String promoCode) {
+    private TicketPricing selectPricing(boolean isVipSeat, boolean isWeekend, String promoCode) {
         if ("STUDENT".equalsIgnoreCase(promoCode)) {
             return studentPricing;
         }
