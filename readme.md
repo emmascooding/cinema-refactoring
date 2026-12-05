@@ -15,10 +15,7 @@ docker compose up --build
 ```
 - Web app: http://localhost:8080
 - FastAPI docs: http://localhost:8000/docs
-## Run this command in a new terminal in order to have the showtime up to date
-```bash
-docker exec -it cinema-postgres psql -U postgres -d cinema -c "INSERT INTO showtime (showtime_id, show_date, price, start_time, movie_id, room_number) SELECT upper(gen_random_uuid()::text), CURRENT_DATE + 1 + (n % 5)::int, 70000, time '10:00' + (n * interval '2 hours'), movie_id, 101 + (n % 3)::int FROM (SELECT movie_id, row_number() OVER () AS n FROM movie) m;"
-```
+
 ## For user login:
 - username: longvu
 - password: 1
