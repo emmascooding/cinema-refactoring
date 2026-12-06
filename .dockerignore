@@ -1,0 +1,9 @@
+.git
+.github
+.idea
+target
+**/.venv
+**/__pycache__
+**/.pytest_cache
+fastapi_service
+*.md
