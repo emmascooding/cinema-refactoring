@@ -30,7 +30,7 @@ docker compose up --build
 ## Tests
 ```bash
 mvn clean verify                                   # Java: JUnit 5 + Mockito, JaCoCo report in target/site/jacoco
-cd fastapi_service && pip install -r requirements-dev.txt && python -m pytest
+cd fastapi_service && pip fastapi_service/install -r requirements-dev.txt && python -m pytest
 ```
 
 ## CI/CD
